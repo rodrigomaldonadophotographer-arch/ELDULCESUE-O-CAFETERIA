@@ -179,31 +179,57 @@ async function flash(){
   try{
     const f=await promocionVigente();
     if(!f){seccion.hidden=true;return;}
-    const p=productos.find(x=>x.supabaseId===f.producto_id);
-    if(!p || !p.disponible){seccion.hidden=true;return;}
+
+    const p=f.producto_id ? productos.find(x=>x.supabaseId===f.producto_id) : null;
+    if(f.producto_id && !p){seccion.hidden=true;return;}
+
     const vence=new Date(f.termina_en).getTime();
     if(!Number.isFinite(vence)||vence<=Date.now()){seccion.hidden=true;return;}
+
     clearInterval(promoTimer);
     $('flashTitle').textContent=f.titulo;
     $('flashDescription').textContent=f.descripcion||'';
-    $('flashPrice').textContent=`Precio promocional anunciado: ${dinero(Number(f.precio_promocion))}`;
-    $('flashImage').src=f.imagen_url||p.imagen||'assets/local/interior-principal.jpg';
-    // Hasta contar con cobro de promociones validado en servidor,
-    // nunca introducir el descuento en el carrito a precio incorrecto.
+
+    let etiqueta='Promoción vigente';
+    if(f.tipo_promocion==='porcentaje') etiqueta=Number(f.valor)+'% de descuento';
+    else if(f.tipo_promocion==='monto_fijo') etiqueta=dinero(Number(f.valor))+' de descuento';
+    else if(f.tipo_promocion==='dos_por_uno') etiqueta='Promoción 2 por 1';
+    else if(f.tipo_promocion==='envio_gratis') etiqueta='Envío gratis';
+    else if(f.tipo_promocion==='precio_especial') etiqueta='Precio especial: '+dinero(Number(f.valor));
+    else if(f.tipo_promocion==='paquete') etiqueta='Paquete especial';
+
+    $('flashPrice').textContent=etiqueta;
+    const imagen=f.imagen_url||p?.imagen||'';
+    $('flashImage').hidden=!imagen;
+    if(imagen) $('flashImage').src=imagen;
+
     $('flashAdd').textContent='Consultar promoción';
-    $('flashAdd').onclick=()=>{
-      const mensaje=`Hola, quiero consultar la promoción ${f.titulo} de El Dulce Sueño (${dinero(Number(f.precio_promocion))}).`;
-      if(CONFIG.whatsapp) window.open(`https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(mensaje)}`,'_blank','noopener');
-      else avisar('Falta configurar WhatsApp');
+    $('flashAdd').onclick=async()=>{
+      const mensaje='Hola, quiero consultar la promoción '+f.titulo+' de El Dulce Sueño.';
+      if(CONFIG.whatsapp){
+        window.open('https://wa.me/'+CONFIG.whatsapp+'?text='+encodeURIComponent(mensaje),'_blank','noopener');
+        return;
+      }
+      try{
+        await navigator.clipboard.writeText(mensaje);
+        avisar('Consulta copiada. Falta configurar el WhatsApp oficial del negocio.');
+      }catch(error){
+        prompt('Copia tu consulta:',mensaje);
+      }
     };
+
     function tick(){
       const ms=vence-Date.now();
       if(ms<=0){seccion.hidden=true;clearInterval(promoTimer);return;}
       seccion.hidden=false;
-      $('flashCountdown').textContent=`Termina en ${Math.floor(ms/3600000)}h ${Math.floor(ms%3600000/60000)}m ${Math.floor(ms%60000/1000)}s`;
+      $('flashCountdown').textContent='Termina en '+Math.floor(ms/3600000)+'h '+Math.floor(ms%3600000/60000)+'m '+Math.floor(ms%60000/1000)+'s';
     }
-    tick();promoTimer=setInterval(tick,1000);
-  }catch(e){console.warn('Promoción no disponible',e);seccion.hidden=true;}
+    tick();
+    promoTimer=setInterval(tick,1000);
+  }catch(error){
+    console.warn('Promoción no disponible',error);
+    seccion.hidden=true;
+  }
 }
 function detalles(){
   const filas=[];
@@ -212,17 +238,37 @@ function detalles(){
     telefono:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3H4a2 2 0 0 0-2 2c0 9.4 7.6 17 17 17a2 2 0 0 0 2-2v-3l-5-2-2.2 2.2a16 16 0 0 1-7-7L9 8 7 3Z"/></svg>',
     correo:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="m3 7 9 7 9-7"/></svg>'
   };
-  if(CONFIG.direccion)filas.push(`<div class="visit-detail"><span class="visit-detail-icon">${iconos.domicilio}</span><div><strong>Domicilio:</strong><span>${texto(CONFIG.direccion.replace(/\s*\(domicilio de muestra\)/i,''))}</span></div></div>`);
-  if(CONFIG.telefonoMuestra)filas.push(`<div class="visit-detail"><span class="visit-detail-icon">${iconos.telefono}</span><div><strong>Celular:</strong><a href="tel:${CONFIG.telefonoMuestra.replace(/[^+\d]/g,'')}">${texto(CONFIG.telefonoMuestra)}</a></div></div>`);
-  if(CONFIG.correoMuestra)filas.push(`<div class="visit-detail"><span class="visit-detail-icon">${iconos.correo}</span><div><strong>Correo:</strong><a href="mailto:${encodeURI(CONFIG.correoMuestra)}">${texto(CONFIG.correoMuestra)}</a></div></div>`);
-  $('businessDetails').innerHTML=filas.join('')+'<p class="demo-contact-note">Datos y enlaces de demostración; confirmar con el negocio antes de su entrega.</p>';
-  const redes={socialFacebook:CONFIG.facebook,socialInstagram:CONFIG.instagram,socialTikTok:CONFIG.tiktok,socialWhatsApp:CONFIG.whatsapp?'https://wa.me/'+CONFIG.whatsapp:''};
+
+  if(CONFIG.direccion){
+    filas.push('<div class="visit-detail"><span class="visit-detail-icon">'+iconos.domicilio+'</span><div><strong>Domicilio:</strong><span>'+texto(CONFIG.direccion)+'</span></div></div>');
+  }
+  if(CONFIG.telefono){
+    filas.push('<div class="visit-detail"><span class="visit-detail-icon">'+iconos.telefono+'</span><div><strong>Celular:</strong><a href="tel:'+texto(CONFIG.telefono.replace(/[^+\\d]/g,''))+'">'+texto(CONFIG.telefono)+'</a></div></div>');
+  }
+  if(CONFIG.correo){
+    filas.push('<div class="visit-detail"><span class="visit-detail-icon">'+iconos.correo+'</span><div><strong>Correo:</strong><a href="mailto:'+encodeURIComponent(CONFIG.correo)+'">'+texto(CONFIG.correo)+'</a></div></div>');
+  }
+  $('businessDetails').innerHTML=filas.join('');
+
+  const redes={
+    socialFacebook:CONFIG.facebook,
+    socialInstagram:CONFIG.instagram,
+    socialTikTok:CONFIG.tiktok,
+    socialWhatsApp:CONFIG.whatsapp?'https://wa.me/'+CONFIG.whatsapp:''
+  };
   for(const [id,url] of Object.entries(redes)){
-    const link=$(id);if(!link)continue;
-    if(url){link.href=url;link.title=link.getAttribute('aria-label').replace(' (enlace de muestra)','').replace(' (número de muestra)','');}
+    const link=$(id);
+    if(!link) continue;
+    if(url){
+      link.href=url;
+      link.hidden=false;
+    }else{
+      link.hidden=true;
+      link.removeAttribute('href');
+    }
   }
 }
-async function iniciar(){try{productos=await cargarProductos();catalogoDisponible=true;comprobarNuevaApertura(productos);carrito=carrito.filter(x=>{const p=productos.find(p=>p.id===x.id);return p&&p.disponible&&p.precio!==null&&!x.variante&&!(x.extras||[]).length;}).map(x=>({...x,precio:productos.find(p=>p.id===x.id).precio}));actualizarCarrito();render();pintarPortada();flash()}catch(e){catalogoDisponible=false;carrito=[];actualizarCarrito();$('productGrid').innerHTML='<p>No pudimos verificar los productos en este momento. Intenta de nuevo en unos minutos. No se recibirán pedidos sin precios confirmados.</p>';console.error(e)}detalles();actualizarCarrito();$('search').oninput=render;$('categories').onclick=e=>{const b=e.target.closest('[data-cat]');if(b){seleccionarCategoria(b.dataset.cat)}};$('productGrid').onclick=e=>{const p=e.target.closest('[data-producto]'),f=e.target.closest('[data-favorito]');if(p)ficha(p.dataset.producto);if(f){const id=f.dataset.favorito;favoritos=favoritos.includes(id)?favoritos.filter(x=>x!==id):[...favoritos,id];guardar('favoritos',favoritos);render()}};$('favoritesFilter').onclick=()=>{soloFavoritos=!soloFavoritos;categoria='Todos';render()};$('categoryNext').onclick=e=>{const siguiente=e.target.closest('[data-next-cat]');if(siguiente){seleccionarCategoria(siguiente.dataset.nextCat);return}if(e.target.closest('[data-back-categories]'))$('explorar').scrollIntoView({behavior:'smooth',block:'start'})};$('heroCategories').onclick=e=>{const b=e.target.closest('[data-hero-cat]');if(b)seleccionarCategoria(b.dataset.heroCat)};$('menuToggle').onclick=()=>$('explorar').scrollIntoView({behavior:'smooth',block:'start'});$('bottomFavorites').onclick=()=>{soloFavoritos=true;categoria='Todos';render();$('menu').scrollIntoView({behavior:'smooth'})};$('bottomOrder').onclick=renderCarrito;$('cartBtn').onclick=renderCarrito;$('profileBtn').onclick=abrirPerfil;$('notificationBtn').onclick=abrirNotificaciones;$('closeDrawer').onclick=cerrar;$('overlay').onclick=cerrar;document.addEventListener('keydown',e=>{if(e.key==='Escape')cerrar()});if(mesa)avisar(`Mesa ${mesa} detectada. Pedido interno pendiente de conexión.`)}
+async function iniciar(){try{productos=await cargarProductos();catalogoDisponible=true;comprobarNuevaApertura(productos);carrito=carrito.filter(x=>{const p=productos.find(p=>p.id===x.id);return p&&p.disponible&&p.precio!==null&&!x.variante&&!(x.extras||[]).length;}).map(x=>({...x,precio:productos.find(p=>p.id===x.id).precio}));actualizarCarrito();render();pintarPortada();flash()}catch(e){catalogoDisponible=false;carrito=[];actualizarCarrito();$('productGrid').innerHTML='<p>El catálogo todavía no está publicado en Barrio Administración. El negocio debe completar categorías y productos antes de recibir pedidos.</p>';console.error(e)}detalles();actualizarCarrito();$('search').oninput=render;$('categories').onclick=e=>{const b=e.target.closest('[data-cat]');if(b){seleccionarCategoria(b.dataset.cat)}};$('productGrid').onclick=e=>{const p=e.target.closest('[data-producto]'),f=e.target.closest('[data-favorito]');if(p)ficha(p.dataset.producto);if(f){const id=f.dataset.favorito;favoritos=favoritos.includes(id)?favoritos.filter(x=>x!==id):[...favoritos,id];guardar('favoritos',favoritos);render()}};$('favoritesFilter').onclick=()=>{soloFavoritos=!soloFavoritos;categoria='Todos';render()};$('categoryNext').onclick=e=>{const siguiente=e.target.closest('[data-next-cat]');if(siguiente){seleccionarCategoria(siguiente.dataset.nextCat);return}if(e.target.closest('[data-back-categories]'))$('explorar').scrollIntoView({behavior:'smooth',block:'start'})};$('heroCategories').onclick=e=>{const b=e.target.closest('[data-hero-cat]');if(b)seleccionarCategoria(b.dataset.heroCat)};$('menuToggle').onclick=()=>$('explorar').scrollIntoView({behavior:'smooth',block:'start'});$('bottomFavorites').onclick=()=>{soloFavoritos=true;categoria='Todos';render();$('menu').scrollIntoView({behavior:'smooth'})};$('bottomOrder').onclick=renderCarrito;$('cartBtn').onclick=renderCarrito;$('profileBtn').onclick=abrirPerfil;$('notificationBtn').onclick=abrirNotificaciones;$('closeDrawer').onclick=cerrar;$('overlay').onclick=cerrar;document.addEventListener('keydown',e=>{if(e.key==='Escape')cerrar()});if(mesa)avisar(`Mesa ${mesa} detectada. Pedido interno pendiente de conexión.`)}
 iniciar();
 
 
