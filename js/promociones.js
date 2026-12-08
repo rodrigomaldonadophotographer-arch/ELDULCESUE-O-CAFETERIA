@@ -1,7 +1,27 @@
-import {CONFIG} from './config.js';
+import {cargarCatalogoPublico} from './catalogo.js';
+
+// Las promociones públicas se leen del mismo catálogo publicado en Barrio Digital.
 export async function promocionVigente(){
- const qs=new URLSearchParams({select:'id,producto_id,titulo,descripcion,precio_promocion,imagen_url,termina_en',negocio_id:`eq.${CONFIG.negocioId}`,activa:'eq.true',order:'fecha_registro.desc',limit:'1'});
- const r=await fetch(`${CONFIG.supabaseUrl}/rest/v1/bd_promociones_flash?${qs}`,{cache:'no-store',headers:{apikey:CONFIG.supabasePublishableKey}});
- if(!r.ok) throw new Error('Promociones: '+r.status);
- const filas=await r.json();return filas[0]||null;
+  const data = await cargarCatalogoPublico();
+  const promocion = (data.promociones || [])[0];
+
+  if(!promocion) return null;
+
+  const primerProductoId = (promocion.productos || [])[0] || null;
+  const producto = (data.productos || []).find(item => item.id === primerProductoId);
+  const imagen = (producto?.imagenes || []).find(item => item.es_principal)
+    || (producto?.imagenes || [])[0]
+    || null;
+
+  return {
+    id: promocion.id,
+    producto_id: primerProductoId,
+    titulo: promocion.nombre,
+    descripcion: promocion.descripcion || '',
+    imagen_url: imagen?.url || '',
+    termina_en: promocion.fecha_fin,
+    tipo_promocion: promocion.tipo_promocion,
+    valor: promocion.valor,
+    productos: promocion.productos || []
+  };
 }
