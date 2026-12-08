@@ -7,7 +7,7 @@ const BASICOS = [
   './data/productos.json', './manifest.webmanifest',
   './assets/local/portada-cafeteria.png',
   './assets/icons/icon-192.png', './assets/icons/icon-512.png',
-  './admin/index.html', './admin/admin.js', './admin/admin.css'
+  './admin/index.html'
 ];
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
