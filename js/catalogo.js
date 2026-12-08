@@ -1,53 +1,80 @@
 import {CONFIG} from './config.js';
-// Catálogo público: solo lectura de productos activos del negocio.
-// Los precios y la disponibilidad SIEMPRE vienen de Supabase.
-// Nunca colocar service_role o claves secretas en esta aplicación.
-export async function cargarProductos(){
-  const endpoint = `${CONFIG.supabaseUrl}/rest/v1/bd_productos`;
-  const filtros = new URLSearchParams({
-    select: 'id,codigo,nombre,categoria,descripcion,precio,disponible,activo,imagen_url',
-    negocio_id: `eq.${CONFIG.negocioId}`,
-    activo: 'eq.true',
-    order: 'codigo.asc'
-  });
-  const respuesta = await fetch(`${endpoint}?${filtros}`, {
+
+// Barrio Administración es la única fuente de categorías, productos,
+// precios, disponibilidad, fotografías y promociones del catálogo público.
+export async function cargarCatalogoPublico(){
+  const url = new URL(CONFIG.catalogoApiUrl);
+  url.searchParams.set('slug', CONFIG.catalogoSlug);
+
+  const respuesta = await fetch(url.toString(), {
     method: 'GET',
     cache: 'no-store',
-    headers: {
-      apikey: CONFIG.supabasePublishableKey,
-      'Accept': 'application/json'
-    }
+    headers: {'Accept':'application/json'}
   });
-  if(!respuesta.ok) throw new Error(`Supabase: HTTP ${respuesta.status}. Comprueba RLS y la clave pública.`);
-  const filas = await respuesta.json();
-  if(!Array.isArray(filas)) throw new Error('Respuesta inesperada del catálogo');
-  // El JSON original se utiliza únicamente para conservar el orden,
-  // los destacados y los nombres de imágenes locales como respaldo visual.
-  // Nunca se usan sus precios o disponibilidad para vender.
-  const local = await fetch('./data/productos.json', {cache:'no-store'})
-    .then(r => r.ok ? r.json() : [])
-    .catch(() => []);
-  const indice = new Map(local.map((p,i) => [p.id,{...p,orden:i}]));
-  return filas.map(p => {
-    const base = indice.get(p.codigo) || {};
-    const precio = p.precio === null ? null : Number(p.precio);
-    const comprable = Boolean(p.disponible && precio !== null && Number.isFinite(precio) && precio >= 0);
+
+  const data = await respuesta.json().catch(() => null);
+
+  if(!respuesta.ok || !data || data.ok !== true){
+    if(respuesta.status === 404){
+      throw new Error('El catálogo de El Dulce Sueño todavía está en borrador en Barrio Administración.');
+    }
+    throw new Error(data?.error || 'No fue posible consultar el catálogo de Barrio Digital.');
+  }
+
+  return data;
+}
+
+export async function cargarProductos(){
+  const data = await cargarCatalogoPublico();
+  const categoriasPorId = new Map(
+    (data.categorias || []).map(categoria => [categoria.id, categoria.nombre])
+  );
+
+  return (data.productos || []).map(producto => {
+    const precio = producto.precio === null || producto.precio === undefined
+      ? null
+      : Number(producto.precio);
+    const imagenPrincipal = (producto.imagenes || []).find(imagen => imagen.es_principal)
+      || (producto.imagenes || [])[0]
+      || null;
+
     return {
-      id: p.codigo || p.id,
-      supabaseId: p.id,
-      nombre: p.nombre,
-      categoria: p.categoria || 'Otros',
-      descripcion: p.descripcion || '',
-      precio: precio,
-      disponible: comprable,
-      destacado: Boolean(base.destacado),
+      id: producto.id,
+      supabaseId: producto.id,
+      nombre: producto.nombre,
+      categoria: categoriasPorId.get(producto.categoria_id) || 'Otros',
+      descripcion: producto.descripcion || '',
+      precio: Number.isFinite(precio) ? precio : null,
+      disponible: Number.isFinite(precio) && precio >= 0,
+      destacado: false,
       variantes: [],
       extras: [],
-      imagen: p.imagen_url || base.imagen || '',
-      orden: base.orden ?? 9999
+      imagen: imagenPrincipal?.url || '',
+      orden: producto.orden ?? 9999
     };
-  }).sort((a,b) => a.orden-b.orden || a.nombre.localeCompare(b.nombre,'es'));
+  }).sort((a,b) => a.orden - b.orden || a.nombre.localeCompare(b.nombre, 'es'));
 }
-export function categorias(productos){return ['Todos','Destacados',...new Set(productos.map(p=>p.categoria))]}
-export function dinero(n){return n===null||n===undefined?'Precio por confirmar':new Intl.NumberFormat('es-MX',{style:'currency',currency:CONFIG.moneda}).format(n)}
-export function texto(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+
+export function categorias(productos){
+  return ['Todos', ...new Set(productos.map(producto => producto.categoria))];
+}
+
+export function dinero(valor){
+  if(valor === null || valor === undefined){
+    return 'Precio por confirmar';
+  }
+  return new Intl.NumberFormat('es-MX', {
+    style: 'currency',
+    currency: CONFIG.moneda
+  }).format(valor);
+}
+
+export function texto(valor){
+  return String(valor ?? '').replace(/[&<>"']/g, caracter => ({
+    '&':'&amp;',
+    '<':'&lt;',
+    '>':'&gt;',
+    '"':'&quot;',
+    "'":'&#39;'
+  }[caracter]));
+}
