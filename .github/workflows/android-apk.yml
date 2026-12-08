@@ -38,6 +38,9 @@ jobs:
       - name: Crear proyecto Android y copiar el sitio
         run: npm run android:init
 
+      - name: Generar iconos nativos de El Dulce Sueño
+        run: node scripts/generate-android-icons.mjs
+
       - name: Generar APK de prueba
         working-directory: android
         run: ./gradlew assembleDebug
