@@ -1,7 +1,65 @@
 import {CONFIG} from './config.js';
 
+// Las fotografías originales viven dentro del repositorio y se empaquetan
+// en la APK. Se usan como respaldo cuando Barrio Administración aún no
+// tiene una imagen registrada en bd_producto_imagenes.
+const FOTOS_PRODUCTOS = {
+  'agua-de-sabor': 'agua-de-sabor.jpg',
+  'agua-natural': 'agua-natural.jpg',
+  'americano': 'cafe-americano.jpg',
+  'arroz-con-leche': 'arroz-con-leche.jpg',
+  'capuchino': 'capuchino.jpg',
+  'cheesecake-de-fresa': 'cheesecake-fresa.jpg',
+  'cheesecake-de-zanahoria': 'cheesecake-de-zanahoria.jpg',
+  'chocoflan': 'chocoflan.jpg',
+  'coca-cola': 'coca-cola.jpg',
+  'cupcakes': 'cupcake.jpg',
+  'frappe-clasico': 'frappe-clasico.jpg',
+  'frappe-de-mazapan': 'frappe-mazapan.jpg',
+  'frappe-de-moka': 'frappe-de-moka.jpg',
+  'frappe-de-oreo': 'frappe-oreo.jpg',
+  'fresas-con-crema': 'fresas-con-crema.jpg',
+  'galletas-de-nuez': 'galletas-nuez.jpg',
+  'galletas-de-torta-de-cielo': 'galletas-de-torta-de-cielo.jpg',
+  'gelatina-de-fresa': 'gelatina-de-fresa.jpg',
+  'gelatina-de-zanahoria': 'gelatina-de-zanahoria.jpg',
+  'latte-caliente': 'latte-caliente.jpg',
+  'latte-frio': 'latte-frio.jpg',
+  'malteada-de-chocolate': 'malteada-de-chocolate.jpg',
+  'malteada-de-fresa': 'malteada-fresa.jpg',
+  'malteada-de-oreo': 'malteada-oreo.jpg',
+  'malteada-de-vainilla': 'malteada-de-vainilla.jpg',
+  'pastel-de-chocolate': 'pastel-de-chocolate.jpg',
+  'pastel-de-tres-leches': 'pastel-tres-leches.jpg',
+  'pastel-de-tres-leches-de-cajeta': 'pastel-de-tres-leches-de-cajeta.jpg',
+  'pastel-de-tres-leches-de-chocolate': 'pastel-de-tres-leches-de-chocolate.jpg',
+  'pastel-de-zanahoria': 'pastel-de-zanahoria.jpg',
+  'pay-de-durazno': 'pay-de-durazno.jpg',
+  'pay-de-fresa': 'pay-de-fresa.jpg',
+  'pay-de-limon': 'pay-de-limon.jpg',
+  'pay-de-queso': 'pay-queso.jpg',
+  'smoothie-de-fresa': 'smoothie-fresa.jpg',
+  'smoothie-de-mango': 'smoothie-de-mango.jpg',
+  'torta-de-cielo-con-cajeta': 'torta-de-cielo-con-cajeta.jpg'
+};
+
+function claveImagen(nombre){
+  return String(nombre || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+}
+
+function imagenLocalPorNombre(nombre){
+  const archivo = FOTOS_PRODUCTOS[claveImagen(nombre)];
+  return archivo ? `assets/productos/${archivo}` : '';
+}
+
 // Barrio Administración es la única fuente de categorías, productos,
-// precios, disponibilidad, fotografías y promociones del catálogo público.
+// precios, disponibilidad y promociones del catálogo público.
+// Las fotos locales del repositorio sirven como respaldo visual.
 export async function cargarCatalogoPublico(){
   const url = new URL(CONFIG.catalogoApiUrl);
   url.searchParams.set('slug', CONFIG.catalogoSlug);
@@ -50,7 +108,7 @@ export async function cargarProductos(){
       destacado: false,
       variantes: [],
       extras: [],
-      imagen: imagenPrincipal?.url || '',
+      imagen: imagenPrincipal?.url || imagenLocalPorNombre(producto.nombre),
       orden: producto.orden ?? 9999
     };
   }).sort((a,b) => a.orden - b.orden || a.nombre.localeCompare(b.nombre, 'es'));
