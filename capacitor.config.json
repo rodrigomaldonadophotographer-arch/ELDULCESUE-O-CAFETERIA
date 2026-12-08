@@ -1,0 +1,7 @@
+{
+  "appId": "com.barriodigital.eldulcesueno",
+  "appName": "El Dulce Sueño",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "android": {}
+}
