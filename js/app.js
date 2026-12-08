@@ -243,7 +243,7 @@ function detalles(){
     filas.push('<div class="visit-detail"><span class="visit-detail-icon">'+iconos.domicilio+'</span><div><strong>Domicilio:</strong><span>'+texto(CONFIG.direccion)+'</span></div></div>');
   }
   if(CONFIG.telefono){
-    filas.push('<div class="visit-detail"><span class="visit-detail-icon">'+iconos.telefono+'</span><div><strong>Celular:</strong><a href="tel:'+texto(CONFIG.telefono.replace(/[^+\\d]/g,''))+'">'+texto(CONFIG.telefono)+'</a></div></div>');
+    filas.push('<div class="visit-detail"><span class="visit-detail-icon">'+iconos.telefono+'</span><div><strong>Celular:</strong><a href="tel:'+texto(CONFIG.telefono.replace(/[^+\d]/g,''))+'">'+texto(CONFIG.telefono)+'</a></div></div>');
   }
   if(CONFIG.correo){
     filas.push('<div class="visit-detail"><span class="visit-detail-icon">'+iconos.correo+'</span><div><strong>Correo:</strong><a href="mailto:'+encodeURIComponent(CONFIG.correo)+'">'+texto(CONFIG.correo)+'</a></div></div>');
