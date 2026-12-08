@@ -289,3 +289,12 @@ body{padding-bottom:0}
     object-position: center 47%;
   }
 }
+
+
+.sample-price-note {
+  display: block;
+  margin-top: 4px;
+  color: #8a6b42;
+  font-size: 11px;
+  line-height: 1.4;
+}
