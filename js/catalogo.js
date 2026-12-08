@@ -46,6 +46,7 @@ export async function cargarProductos(){
       descripcion: producto.descripcion || '',
       precio: Number.isFinite(precio) ? precio : null,
       disponible: Number.isFinite(precio) && precio >= 0,
+      precioMuestra: producto.precio_muestra === true || String(producto.descripcion || '').includes('Precio ilustrativo'),
       destacado: false,
       variantes: [],
       extras: [],
