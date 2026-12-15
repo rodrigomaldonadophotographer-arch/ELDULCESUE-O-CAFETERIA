@@ -57,10 +57,10 @@ function imagenLocalPorNombre(nombre){
   return archivo ? `assets/productos/${archivo}` : '';
 }
 
-// Barrio Administración es la única fuente de categorías, productos,
-// precios, disponibilidad y promociones del catálogo público.
-// Las fotos locales del repositorio sirven como respaldo visual.
-export async function cargarCatalogoPublico(){
+// Barrio Administración es la fuente principal del catálogo público.
+// El JSON local permite mostrar una muestra completa cuando el catálogo
+// todavía está en borrador o el servicio no está disponible.
+async function cargarCatalogoPublico(){
   const url = new URL(CONFIG.catalogoApiUrl);
   url.searchParams.set('slug', CONFIG.catalogoSlug);
 
@@ -82,36 +82,75 @@ export async function cargarCatalogoPublico(){
   return data;
 }
 
-export async function cargarProductos(){
-  const data = await cargarCatalogoPublico();
-  const categoriasPorId = new Map(
-    (data.categorias || []).map(categoria => [categoria.id, categoria.nombre])
-  );
+async function cargarCatalogoLocal(){
+  const respuesta = await fetch(new URL('../data/productos.json', import.meta.url), {
+    cache: 'no-store',
+    headers: {'Accept':'application/json'}
+  });
 
-  return (data.productos || []).map(producto => {
+  if(!respuesta.ok){
+    throw new Error('No fue posible cargar el catálogo local de muestra.');
+  }
+
+  const lista = await respuesta.json();
+
+  return lista.map((producto, indice) => {
     const precio = producto.precio === null || producto.precio === undefined
       ? null
       : Number(producto.precio);
-    const imagenPrincipal = (producto.imagenes || []).find(imagen => imagen.es_principal)
-      || (producto.imagenes || [])[0]
-      || null;
 
     return {
       id: producto.id,
-      supabaseId: producto.id,
       nombre: producto.nombre,
-      categoria: categoriasPorId.get(producto.categoria_id) || 'Otros',
+      categoria: producto.categoria || 'Otros',
       descripcion: producto.descripcion || '',
       precio: Number.isFinite(precio) ? precio : null,
-      disponible: Number.isFinite(precio) && precio >= 0,
-      precioMuestra: producto.precio_muestra === true || String(producto.descripcion || '').includes('Precio ilustrativo'),
-      destacado: false,
-      variantes: [],
-      extras: [],
-      imagen: imagenPrincipal?.url || imagenLocalPorNombre(producto.nombre),
-      orden: producto.orden ?? 9999
+      disponible: producto.disponible === true && Number.isFinite(precio),
+      precioMuestra: Number.isFinite(precio),
+      destacado: producto.destacado === true,
+      variantes: producto.variantes || [],
+      extras: producto.extras || [],
+      imagen: producto.imagen || imagenLocalPorNombre(producto.nombre),
+      orden: indice
     };
-  }).sort((a,b) => a.orden - b.orden || a.nombre.localeCompare(b.nombre, 'es'));
+  });
+}
+
+export async function cargarProductos(){
+  try {
+    const data = await cargarCatalogoPublico();
+    const categoriasPorId = new Map(
+      (data.categorias || []).map(categoria => [categoria.id, categoria.nombre])
+    );
+
+    return (data.productos || []).map(producto => {
+      const precio = producto.precio === null || producto.precio === undefined
+        ? null
+        : Number(producto.precio);
+      const imagenPrincipal = (producto.imagenes || []).find(imagen => imagen.es_principal)
+        || (producto.imagenes || [])[0]
+        || null;
+
+      return {
+        id: producto.id,
+        supabaseId: producto.id,
+        nombre: producto.nombre,
+        categoria: categoriasPorId.get(producto.categoria_id) || 'Otros',
+        descripcion: producto.descripcion || '',
+        precio: Number.isFinite(precio) ? precio : null,
+        disponible: Number.isFinite(precio) && precio >= 0,
+        precioMuestra: producto.precio_muestra === true || String(producto.descripcion || '').includes('Precio ilustrativo'),
+        destacado: false,
+        variantes: [],
+        extras: [],
+        imagen: imagenPrincipal?.url || imagenLocalPorNombre(producto.nombre),
+        orden: producto.orden ?? 9999
+      };
+    }).sort((a,b) => a.orden - b.orden || a.nombre.localeCompare(b.nombre, 'es'));
+  } catch (error) {
+    console.warn('Catálogo en línea no disponible. Se cargará la muestra local.', error);
+    return cargarCatalogoLocal();
+  }
 }
 
 export function categorias(productos){
