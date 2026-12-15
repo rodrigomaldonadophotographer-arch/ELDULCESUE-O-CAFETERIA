@@ -301,4 +301,137 @@ body{padding-bottom:0}
 
 
 /* Aviso visible para precios ilustrativos de la presentación */
-.sample-menu-notice{margin:12px 0 0;padding:10px 13px;border-left:3px solid #b72768;background:#fff0f5;color:#772044;font-size:12px;font-weight:700;line-height:1.5;border-radius:4px}
+
+
+/* CATÁLOGO VISIBLE · tarjetas completas en PC y móvil */
+.hero-shade,
+.hero-content{
+  display:block!important;
+}
+.hero-content{
+  z-index:2;
+  right:clamp(20px,6vw,90px);
+  left:auto;
+  bottom:8%;
+  max-width:560px;
+}
+.hero-shade{
+  background:linear-gradient(90deg,transparent 25%,rgba(35,11,24,.12) 55%,rgba(35,11,24,.7) 100%);
+}
+.product-grid{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:22px;
+}
+.product-card{
+  height:auto;
+  min-height:0;
+  max-height:none;
+  display:flex;
+  flex-direction:column;
+  scroll-snap-align:none;
+  background:#fff;
+}
+.product-photo{
+  height:230px;
+  flex:0 0 230px;
+}
+.product-photo img{
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+}
+.product-card-body{
+  display:flex;
+  flex:1 1 auto;
+  flex-direction:column;
+  padding:17px;
+}
+.product-description{
+  min-height:58px;
+  margin:0 0 10px;
+  color:#69515d;
+  font-size:13px;
+  line-height:1.5;
+}
+.product-price{
+  margin-top:auto;
+  padding:6px 0 2px;
+  font-size:19px;
+}
+.sample-price-note{
+  display:block;
+  margin:2px 0 12px;
+  color:#98724b;
+  font-size:11px;
+}
+.product-actions .button{
+  min-height:44px;
+}
+@media(max-width:900px){
+  .product-grid{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:15px;
+  }
+}
+@media(max-width:650px){
+  .hero{
+    min-height:480px;
+    height:72svh;
+  }
+  .hero-content{
+    left:16px;
+    right:16px;
+    bottom:18px;
+    max-width:none;
+  }
+  .hero-shade{
+    background:linear-gradient(180deg,transparent 20%,rgba(35,11,24,.68) 100%);
+  }
+  .product-grid{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:10px;
+    scroll-snap-type:none;
+  }
+  .product-card{
+    height:auto;
+    min-height:0;
+    max-height:none;
+  }
+  .product-photo{
+    height:155px;
+    flex-basis:155px;
+  }
+  .product-card-body{
+    padding:11px;
+  }
+  .product-card h3{
+    font-size:16px;
+    line-height:1.25;
+  }
+  .product-description{
+    min-height:72px;
+    font-size:11px;
+  }
+  .product-price{
+    font-size:16px;
+  }
+  .product-actions .button{
+    font-size:11px;
+    padding:10px 6px;
+  }
+}
+@media(max-width:360px){
+  .product-grid{
+    grid-template-columns:1fr;
+  }
+  .product-photo{
+    height:210px;
+    flex-basis:210px;
+  }
+  .product-description{
+    min-height:0;
+  }
+}
