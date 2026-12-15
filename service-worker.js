@@ -1,5 +1,5 @@
 /* El Dulce Sueño · Catálogo conectado a Barrio Digital. Nunca almacena respuestas de Supabase. */
-const VERSION = 'dulce-sueno-v21-menu-presentacion-20261215';
+const VERSION = 'dulce-sueno-v22-catalogo-completo-20261215';
 const BASICOS = [
   './', './index.html', './css/styles.css', './js/app.js',
   './js/catalogo.js', './js/promociones.js', './js/config.js',
