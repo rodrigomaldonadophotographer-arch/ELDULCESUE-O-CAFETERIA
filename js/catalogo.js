@@ -1,4 +1,5 @@
 import {CONFIG} from './config.js';
+import {PRODUCTOS_DEMO} from '../data/productos.js';
 
 // Las fotografías originales viven dentro del repositorio y se empaquetan
 // en la APK. Se usan como respaldo cuando Barrio Administración aún no
@@ -82,19 +83,9 @@ export async function cargarCatalogoPublico(){
   return data;
 }
 
-async function cargarCatalogoLocal(){
-  const respuesta = await fetch(new URL('../data/productos.json', import.meta.url), {
-    cache: 'no-store',
-    headers: {'Accept':'application/json'}
-  });
-
-  if(!respuesta.ok){
-    throw new Error('No fue posible cargar el catálogo local de muestra.');
-  }
-
-  const lista = await respuesta.json();
-
-  return lista.map((producto, indice) => {
+function cargarCatalogoLocal(){
+  // Catálogo embebido como módulo: no depende de fetch, rutas relativas ni API.
+  return PRODUCTOS_DEMO.map((producto, indice) => {
     const precio = producto.precio === null || producto.precio === undefined
       ? null
       : Number(producto.precio);
