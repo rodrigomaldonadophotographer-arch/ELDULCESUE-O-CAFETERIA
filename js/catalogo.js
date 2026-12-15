@@ -60,7 +60,7 @@ function imagenLocalPorNombre(nombre){
 // Barrio Administración es la fuente principal del catálogo público.
 // El JSON local permite mostrar una muestra completa cuando el catálogo
 // todavía está en borrador o el servicio no está disponible.
-async function cargarCatalogoPublico(){
+export async function cargarCatalogoPublico(){
   const url = new URL(CONFIG.catalogoApiUrl);
   url.searchParams.set('slug', CONFIG.catalogoSlug);
 
