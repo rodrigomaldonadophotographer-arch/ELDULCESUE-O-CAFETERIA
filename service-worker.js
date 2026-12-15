@@ -1,10 +1,10 @@
 /* El Dulce Sueño · Catálogo conectado a Barrio Digital. Nunca almacena respuestas de Supabase. */
-const VERSION = 'dulce-sueno-v23-fix-modulo-menu-20261215';
+const VERSION = 'dulce-sueno-v24-catalogo-embebido-20261215';
 const BASICOS = [
   './', './index.html', './css/styles.css', './js/app.js',
   './js/catalogo.js', './js/promociones.js', './js/config.js',
   './js/integraciones.js', './js/storage.js', './js/actualizador.js', './js/sincronizar-catalogo.js',
-  './data/productos.json', './manifest.webmanifest',
+  './data/productos.json', './data/productos.js', './manifest.webmanifest',
   './assets/local/portada-cafeteria.png',
   './assets/icons/icon-192.png', './assets/icons/icon-512.png',
   './admin/index.html'
