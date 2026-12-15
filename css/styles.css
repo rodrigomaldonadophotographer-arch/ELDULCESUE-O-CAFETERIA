@@ -298,3 +298,7 @@ body{padding-bottom:0}
   font-size: 11px;
   line-height: 1.4;
 }
+
+
+/* Aviso visible para precios ilustrativos de la presentación */
+.sample-menu-notice{margin:12px 0 0;padding:10px 13px;border-left:3px solid #b72768;background:#fff0f5;color:#772044;font-size:12px;font-weight:700;line-height:1.5;border-radius:4px}
