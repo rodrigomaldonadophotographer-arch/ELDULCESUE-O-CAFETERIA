@@ -117,6 +117,8 @@ async function cargarCatalogoLocal(){
 }
 
 export async function cargarProductos(){
+  // Modo de presentación: usar siempre el catálogo local completo y sus precios ilustrativos.
+  if (CONFIG.modoDemo === true) return cargarCatalogoLocal();
   try {
     const data = await cargarCatalogoPublico();
     // Si el servicio responde correctamente pero aún no tiene productos publicados,
