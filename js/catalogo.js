@@ -119,6 +119,12 @@ async function cargarCatalogoLocal(){
 export async function cargarProductos(){
   try {
     const data = await cargarCatalogoPublico();
+    // Si el servicio responde correctamente pero aún no tiene productos publicados,
+    // mostrar el catálogo local de demostración en lugar de una pantalla vacía.
+    if (!Array.isArray(data.productos) || data.productos.length === 0) {
+      console.info('Catálogo público vacío. Se mostrará la muestra local.');
+      return await cargarCatalogoLocal();
+    }
     const categoriasPorId = new Map(
       (data.categorias || []).map(categoria => [categoria.id, categoria.nombre])
     );
