@@ -304,20 +304,6 @@ body{padding-bottom:0}
 
 
 /* CATÁLOGO VISIBLE · tarjetas completas en PC y móvil */
-.hero-shade,
-.hero-content{
-  display:block!important;
-}
-.hero-content{
-  z-index:2;
-  right:clamp(20px,6vw,90px);
-  left:auto;
-  bottom:8%;
-  max-width:560px;
-}
-.hero-shade{
-  background:linear-gradient(90deg,transparent 25%,rgba(35,11,24,.12) 55%,rgba(35,11,24,.7) 100%);
-}
 .product-grid{
   display:grid;
   grid-template-columns:repeat(3,minmax(0,1fr));
