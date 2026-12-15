@@ -17,5 +17,5 @@ export const CONFIG = {
   tiktok: '',
 
   // Los pedidos se preparan para WhatsApp; no se registran en caja desde el catálogo.
-  modoDemo: false
+  modoDemo: true
 };
